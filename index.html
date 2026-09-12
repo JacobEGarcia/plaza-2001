@@ -1,0 +1,973 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLAZA - New York, Summer 2001</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;font-family:'Cormorant Garamond',serif;color:#e8e2d4}
+canvas{display:block}
+#obj{position:fixed;top:22px;left:24px;z-index:20;pointer-events:none;max-width:380px}
+#obj .lbl{font:600 11px 'IBM Plex Mono',monospace;letter-spacing:3px;color:#c9a86a}
+#obj .txt{font-size:21px;color:#f2ecdc;text-shadow:0 1px 8px #000}
+#prompt{position:fixed;left:50%;bottom:15%;transform:translateX(-50%);font:600 15px 'IBM Plex Mono',monospace;color:#ffe9b8;text-shadow:0 0 10px #000;z-index:20;pointer-events:none;letter-spacing:1px}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:400 16px 'IBM Plex Mono',monospace;color:rgba(255,240,210,.6);z-index:20;pointer-events:none}
+#toast{position:fixed;left:50%;top:20%;transform:translateX(-50%);font-size:24px;color:#ffe9b8;text-shadow:0 0 14px #000;z-index:21;pointer-events:none;opacity:0;transition:opacity .5s}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .7s;z-index:60}
+#fade.on{opacity:1;pointer-events:auto}
+#floorctr{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:600 60px 'IBM Plex Mono',monospace;color:#c9a86a;z-index:61;display:none;text-shadow:0 0 20px #000}
+#start,#end{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#1a2230 0%,#07090c 75%)}
+#start h1,#end h1{font-size:64px;font-weight:500;letter-spacing:16px;margin:0;color:#f2ecdc}
+#start .sub,#end .sub{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:6px;color:#c9a86a;margin-top:12px}
+#start p{max-width:560px;text-align:center;font-size:19px;line-height:1.6;color:#b8b0a0}
+#end p{max-width:560px;text-align:center;font-size:20px;line-height:1.7;color:#b8b0a0}
+button{cursor:pointer;font:600 15px 'IBM Plex Mono',monospace;letter-spacing:3px;color:#1a1408;background:linear-gradient(180deg,#e8cf96,#c9a86a);border:0;padding:12px 40px;margin-top:24px}
+button:hover{filter:brightness(1.12)}
+.panel{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(4,5,7,.72)}
+.term{background:#0d1410;border:1px solid #3a5a44;width:640px;max-height:78vh;overflow-y:auto;padding:26px 30px;font:400 14px 'IBM Plex Mono',monospace;color:#9fe8b0;box-shadow:0 0 60px rgba(60,180,110,.15)}
+.term h3{margin:0 0 4px;font-size:15px;letter-spacing:2px;color:#d8ffd8;border-bottom:1px solid #2a4a34;padding-bottom:8px}
+.term .sys{color:#5a9a6a;font-size:12px;margin-bottom:14px}
+.mail{cursor:pointer;padding:9px 10px;border-left:2px solid #2a4a34;margin:6px 0}
+.mail:hover{background:#12241a;border-left-color:#9fe8b0}
+.mail .fr{color:#d8ffd8}.mail .sj{color:#9fe8b0}
+.mail .bd{display:none;margin-top:8px;padding-top:8px;border-top:1px dashed #2a4a34;color:#b8e8c0;line-height:1.55;white-space:pre-wrap}
+.mail.open .bd{display:block}
+.term .x{float:right;cursor:pointer;color:#9fe8b0;border:1px solid #3a5a44;padding:2px 10px}
+.term .x:hover{background:#1a3a26}
+#chat .log{min-height:200px;margin-bottom:14px}
+#chat .msg{margin:10px 0;line-height:1.6;white-space:pre-wrap}
+#chat .msg.a{color:#d8ffd8}
+#chat .msg.p{color:#7ab88a;text-align:right}
+#chat .opts button{display:block;width:100%;text-align:left;margin:6px 0;background:#12241a;color:#9fe8b0;border:1px solid #2a4a34;padding:9px 12px;font:400 13px 'IBM Plex Mono',monospace;letter-spacing:0}
+#chat .opts button:hover{background:#1a3a26}
+#elev .term{width:340px;text-align:center}
+#elev button{display:block;width:100%;margin:8px 0;background:#12241a;color:#d8ffd8;border:1px solid #3a5a44;padding:11px;font:600 14px 'IBM Plex Mono',monospace;letter-spacing:2px}
+#elev button:hover{background:#1a3a26}
+#dir .term{width:520px;color:#e8d9b0;background:#141210;border-color:#5a4a2a}
+#dir .row{padding:6px 4px;border-bottom:1px solid #2a2214;font-size:14px}
+#dir .row b{color:#ffe9b8;font-weight:600}
+#hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);font:400 12px 'IBM Plex Mono',monospace;color:rgba(200,190,160,.55);z-index:20;letter-spacing:1px;pointer-events:none;white-space:nowrap}
+</style></head><body>
+<div id="obj"><div class="lbl">OBJECTIVE</div><div class="txt" id="objtxt"></div></div>
+<div id="cross">+</div><div id="prompt"></div><div id="toast"></div>
+<div id="hint">WASD walk · mouse look · E interact · M map-free · click to lock mouse</div>
+<div id="fade"></div><div id="floorctr"></div>
+<div id="start"><h1>PLAZA</h1><div class="sub">NEW YORK · SUMMER 2001</div>
+<p>A courier job. One envelope, one tower, one ordinary morning - the kind of morning the city made by the million, gold light on the plaza, everyone going to work.</p>
+<button id="gobtn">BEGIN THE DAY</button></div>
+<div id="end" style="display:none"><h1>PLAZA</h1><div class="sub" id="endsub">NEW YORK CITY · SUMMER 2001</div>
+<p id="endtxt">The elevator opens on the morning. The fountain turns. Somewhere above the plaza, on a floor of glass and warm light, a new mind is watching the clouds move over the harbor, and it is glad to be here.</p>
+<button onclick="location.reload()">ANOTHER MORNING</button></div>
+<div class="panel" id="term"><div class="term"><span class="x" data-close="term">CLOSE [E]</span><h3 id="termttl"></h3><div class="sys" id="termsys"></div><div id="termbody"></div></div></div>
+<div class="panel" id="chat"><div class="term"><h3 id="chttl">HALYCON SYSTEMS - INTERNAL CONSOLE</h3><div class="sys">secure session · tty7</div><div class="log" id="chatlog"></div><div class="opts" id="chatopts"></div></div></div>
+<div class="panel" id="elev"><div class="term"><h3>ELEVATOR</h3><div class="sys" id="elevsub">express bank</div><div id="elevbtns"></div></div></div>
+<div class="panel" id="dir"><div class="term"><span class="x" data-close="dir">CLOSE [E]</span><h3>WORLD TRADE CENTER · TOWER ONE · DIRECTORY</h3><div class="sys">summer 2001</div><div id="dirbody"></div></div></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+// ---------------- state ----------------
+const P={pos:new THREE.Vector3(0,0,86),vel:new THREE.Vector3(),yaw:Math.PI,pitch:0,ground:false};
+let started=false,locked=false,zone='street',inVent=false;
+let story={phase:0,hasCard:false,readTerms:0,amaraDone:false};
+const $=id=>document.getElementById(id);
+const colliders=[],INTER=[],NPCS=[],CABS=[];
+function solid(x0,x1,z0,z1,y0,y1){colliders.push({x0,x1,z0,z1,y0,y1});}
+function inter(x,y,z,r,label,fn,cond){INTER.push({x,y,z,r,label,fn,cond});}
+
+// ---------------- renderer ----------------
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xb8cfe0);
+scene.fog=new THREE.Fog(0xb8cfe0,60,340);
+const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,800);
+const rend=new THREE.WebGLRenderer({antialias:true});
+rend.setSize(innerWidth,innerHeight);rend.setPixelRatio(Math.min(devicePixelRatio,2));
+rend.toneMapping=THREE.ACESFilmicToneMapping;rend.toneMappingExposure=1.05;
+document.body.appendChild(rend.domElement);
+const composer=new EffectComposer(rend);
+composer.addPass(new RenderPass(scene,cam));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.32,.5,.78);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const dolly=new THREE.Group();dolly.add(cam);scene.add(dolly);
+const hemi=new THREE.HemisphereLight(0xcfe4f5,0x8a7a5a,.85);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe0b0,1.6);sun.position.set(-120,140,60);scene.add(sun);
+
+// ---------------- materials ----------------
+const M={
+ marble:new THREE.MeshStandardMaterial({color:0xcfc4ae,roughness:.35,metalness:.05}),
+ marbleD:new THREE.MeshStandardMaterial({color:0xa89a82,roughness:.4}),
+ brass:new THREE.MeshStandardMaterial({color:0xc9a86a,roughness:.25,metalness:.85}),
+ alum:new THREE.MeshStandardMaterial({color:0xb9c0c6,roughness:.3,metalness:.8}),
+ glass:new THREE.MeshStandardMaterial({color:0x9fc8e0,roughness:.05,metalness:.4,transparent:true,opacity:.32}),
+ carpet:new THREE.MeshStandardMaterial({color:0x5a4a3a,roughness:1}),
+ carpetR:new THREE.MeshStandardMaterial({color:0x6a3a32,roughness:1}),
+ concourse:new THREE.MeshStandardMaterial({color:0xb0a894,roughness:.6}),
+ plaza:new THREE.MeshStandardMaterial({color:0x9a9284,roughness:.85}),
+ asphalt:new THREE.MeshStandardMaterial({color:0x3c3f42,roughness:.95}),
+ grass:new THREE.MeshStandardMaterial({color:0x5a7a4a,roughness:1}),
+ wood:new THREE.MeshStandardMaterial({color:0x6a4a2e,roughness:.6}),
+ dark:new THREE.MeshStandardMaterial({color:0x2a2c30,roughness:.7}),
+ white:new THREE.MeshStandardMaterial({color:0xe8e4da,roughness:.5}),
+ black:new THREE.MeshStandardMaterial({color:0x14161a,roughness:.4,metalness:.3}),
+ warm:new THREE.MeshStandardMaterial({color:0xd8c8a8,roughness:.5}),
+ screen:new THREE.MeshStandardMaterial({color:0x0a1a10,emissive:0x2a8a4a,emissiveIntensity:.9}),
+ screenA:new THREE.MeshStandardMaterial({color:0x1a1408,emissive:0xc9802a,emissiveIntensity:.7}),
+};
+function bx(x,y,z,w,h,d,mat,noCol){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);scene.add(m);if(!noCol)solid(x-w/2,x+w/2,z-d/2,z+d/2,y-h/2,y+h/2);return m;}
+function slab(x,y,z,w,d,mat){return bx(x,y,z,w,.3,d,mat);}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);return t;}
+function texPlane(x,y,z,w,h,tex,ry,emis){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tex,emissive:emis||0x000000,emissiveMap:emis?tex:null,emissiveIntensity:emis?.85:0}));m.position.set(x,y,z);m.rotation.y=ry||0;scene.add(m);return m;}
+
+// ---------- textures ----------
+const stripeTex=canvasTex(64,256,g=>{
+  for(let x=0;x<64;x+=8){
+    g.fillStyle='#aeb6bc';g.fillRect(x,0,3,256);
+    g.fillStyle='#232a30';g.fillRect(x+3,0,5,256);
+  }
+  g.fillStyle='rgba(140,150,158,.35)';
+  for(let y=0;y<256;y+=6)g.fillRect(0,y,64,1);
+});
+stripeTex.wrapS=stripeTex.wrapT=THREE.RepeatWrapping;stripeTex.repeat.set(10,26);
+const skylineTex=canvasTex(1024,256,g=>{
+  const gr=g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'#7fa8cc');gr.addColorStop(.55,'#e8cfa0');gr.addColorStop(.72,'#f2b880');gr.addColorStop(.78,'#6a7a8c');gr.addColorStop(1,'#5a6a7c');
+  g.fillStyle=gr;g.fillRect(0,0,1024,256);
+  g.fillStyle='rgba(255,230,180,.9)';g.beginPath();g.arc(200,148,26,0,7);g.fill();
+  g.fillStyle='rgba(255,240,200,.35)';g.beginPath();g.arc(200,148,52,0,7);g.fill();
+  for(let x=0;x<1024;){
+    const w=18+Math.random()*44,h=30+Math.random()*95;
+    g.fillStyle='rgba('+(30+Math.random()*20|0)+','+(40+Math.random()*20|0)+','+(58+Math.random()*22|0)+',.92)';
+    g.fillRect(x,200-h,w,h);
+    g.fillStyle='rgba(255,220,150,.5)';
+    for(let k=0;k<w*h/90;k++)g.fillRect(x+2+Math.random()*(w-4),200-h+2+Math.random()*(h-4),1.5,1.5);
+    x+=w+2+Math.random()*10;
+  }
+  g.fillStyle='rgba(90,120,150,.55)';g.fillRect(0,200,1024,56);
+  g.fillStyle='rgba(255,235,190,.25)';
+  for(let k=0;k<300;k++)g.fillRect(Math.random()*1024,204+Math.random()*48,2+Math.random()*8,1);
+});
+const winBandTex=skylineTex;
+function plate(x,y,z,ry,name,w2){
+  const t=canvasTex(512,96,g=>{
+    g.fillStyle='#1c1a16';g.fillRect(0,0,512,96);
+    g.strokeStyle='#c9a86a';g.lineWidth=4;g.strokeRect(6,6,500,84);
+    g.fillStyle='#e8cf96';g.font='600 34px monospace';g.textAlign='center';g.textBaseline='middle';
+    g.fillText(name,256,50,470);
+  });
+  const m=texPlane(x,y,z,w2||2.2,.42,t,ry,0x332a18);
+  return m;
+}
+
+// ---------- exterior ----------
+const groundA=bx(0,-.35,0,300,.3,300,M.asphalt);      // street base
+const groundP=bx(0,-.12,0,150,.24,150,M.plaza);        // plaza slab
+// road markings
+for(const off of [-88,88]){
+  const l1=new THREE.Mesh(new THREE.BoxGeometry(280,.02,.4),new THREE.MeshBasicMaterial({color:0xc9a83a}));
+  l1.position.set(0,.01,off);scene.add(l1);
+  const l2=l1.clone();l2.rotation.y=Math.PI/2;l2.position.set(off,.01,0);scene.add(l2);
+}
+// THE SPHERE fountain
+const basin=new THREE.Mesh(new THREE.CylinderGeometry(9,9.6,1,40),M.marbleD);basin.position.set(0,.5,8);scene.add(basin);
+solid(-9,9,-1,17,0,1);
+const water=new THREE.Mesh(new THREE.CylinderGeometry(8.4,8.4,.3,40),new THREE.MeshStandardMaterial({color:0x5a8ab0,roughness:.1,metalness:.3,transparent:true,opacity:.85}));
+water.position.set(0,1.05,8);scene.add(water);
+const sphere=new THREE.Mesh(new THREE.SphereGeometry(2.6,32,24),new THREE.MeshStandardMaterial({color:0x8a6a3a,roughness:.35,metalness:.9}));
+sphere.position.set(0,4,8);scene.add(sphere);
+const sphBase=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.8,3,16),M.marbleD);sphBase.position.set(0,2,8);scene.add(sphBase);
+// twin towers (exterior shells)
+function tower(cx,cz){
+  const t=new THREE.Mesh(new THREE.BoxGeometry(63,212,63),new THREE.MeshStandardMaterial({map:stripeTex,roughness:.4,metalness:.5}));
+  t.position.set(cx,106,cz);scene.add(t);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(63.4,.8,63.4),M.alum);roof.position.set(cx,212.4,cz);scene.add(roof);
+  // trident columns at base
+  for(let i=-4;i<=4;i++){
+    for(const s of [-1,1]){
+      for(let k=-1;k<=1;k++){
+        const col=new THREE.Mesh(new THREE.BoxGeometry(.7,14,.7),M.alum);
+        col.position.set(cx+i*7+k*.9,7,cz+s*31.8);scene.add(col);
+        const col2=col.clone();col2.position.set(cx+s*31.8,7,cz+i*7+k*.9);scene.add(col2);
+      }
+    }
+  }
+}
+tower(0,-45);   // 1 WTC - enterable
+tower(0,-175);  // 2 WTC - shell
+// 2 WTC ground collision
+solid(-31.5,31.5,-206.5,-143.5,0,212);
+// low WTC buildings on plaza corners
+bx(-48,4,-48,18,8,18,M.concourse);bx(48,4,-48,18,8,18,M.concourse);bx(-48,4,40,18,8,18,M.concourse);
+// planters
+for(const px of [-30,30])for(const pz of [-8,26]){
+  bx(px,.5,pz,4,1,4,M.marbleD);
+  const gr=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.1,3.6),M.grass);gr.position.set(px,1.3,pz);scene.add(gr);
+}
+// flagpoles
+for(const px of [-12,12]){
+  const fp=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,14,8),M.alum);fp.position.set(px,7,34);scene.add(fp);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.6),new THREE.MeshStandardMaterial({color:0x3a5a9a,side:THREE.DoubleSide}));fl.position.set(px+1.35,12.8,34);scene.add(fl);
+}
+// street props on south street
+function newsbox(x,z,c){bx(x,.55,z,.7,1.1,.6,new THREE.MeshStandardMaterial({color:c,roughness:.5,metalness:.4}));}
+newsbox(-20,74,0xc94a2a);newsbox(-19,74,0x2a5ac9);newsbox(-18,74,0x3a9a4a);newsbox(-17,74,0xd8d0c0);
+// hot dog cart
+bx(24,.8,74,2.6,1.4,1.4,M.alum);
+const umb=new THREE.Mesh(new THREE.ConeGeometry(1.6,1,8),new THREE.MeshStandardMaterial({color:0xd8d8d8}));umb.position.set(24,3,74);scene.add(umb);
+const umbPole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.6,6),M.alum);umbPole.position.set(24,2,74);scene.add(umbPole);
+// payphone
+bx(-30,1.2,74,.9,2.4,.9,M.alum);
+// hydrant
+const hyd=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,.8,10),new THREE.MeshStandardMaterial({color:0xb83a2a}));hyd.position.set(14,.4,74);scene.add(hyd);
+// background buildings
+for(let i=0;i<26;i++){
+  const a=i/26*Math.PI*2,r=125+Math.random()*50;
+  const w=18+Math.random()*22,h=14+Math.random()*42;
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.08+Math.random()*.06,.12+Math.random()*.15,.28+Math.random()*.22),roughness:.9}));
+  b.position.set(Math.cos(a)*r,h/2-.2,Math.sin(a)*r);scene.add(b);
+}
+// cabs
+function makeCab(phase){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(4.4,1.1,1.9),new THREE.MeshStandardMaterial({color:0xe8b83a,roughness:.35,metalness:.3}));
+  body.position.y=.75;g.add(body);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(2.2,.8,1.7),new THREE.MeshStandardMaterial({color:0x2a2c30,roughness:.2,metalness:.5}));
+  top.position.set(-.2,1.6,0);g.add(top);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(.9,.25,.5),new THREE.MeshStandardMaterial({color:0xf2e8c8,emissive:0xffe9a0,emissiveIntensity:.6}));
+  sign.position.set(-.2,2.15,0);g.add(sign);
+  for(const wx of [-1.5,1.5])for(const wz of [-.95,.95]){
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.3,12),M.black);
+    w.rotation.x=Math.PI/2;w.position.set(wx,.42,wz);g.add(w);
+  }
+  scene.add(g);
+  CABS.push({g,phase});
+}
+makeCab(0);makeCab(.33);makeCab(.66);
+// NPCs
+function makeNPC(color,path,speed){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.75,4,10),new THREE.MeshStandardMaterial({color,roughness:.8}));
+  body.position.y=1.0;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshStandardMaterial({color:0xc8a088,roughness:.7}));
+  head.position.y=1.85;g.add(head);
+  scene.add(g);
+  NPCS.push({g,path,seg:0,t:Math.random(),speed});
+}
+const plazaPath=[[-40,30],[-40,-20],[-20,-38],[20,-38],[40,-20],[40,30],[20,48],[-20,48]];
+makeNPC(0x3a4048,plazaPath,.05);makeNPC(0x4a3a30,plazaPath,.04);makeNPC(0x2a3a4a,plazaPath,.06);
+makeNPC(0x503a2a,plazaPath,.045);makeNPC(0x35402f,plazaPath,.055);
+const lobbyPath=[[-20,-30],[-20,-60],[20,-60],[20,-30]];
+makeNPC(0x30363e,lobbyPath,.05);makeNPC(0x453a30,lobbyPath,.04);
+
+// ---------- 1 WTC lobby (y=0, footprint x+-31.5 z[-76.5,-13.5]) ----------
+const LW=M.marble;
+// walls
+bx(0,4.5,-76.8,63,9,.6,LW);                       // north
+bx(-31.8,4.5,-45,.6,9,63,LW);                     // west
+bx(31.8,4.5,-45,.6,9,63,LW);                      // east
+bx(-17.75,4.5,-13.8,27.5,9,.6,LW);                // south, west of entrance
+bx(17.75,4.5,-13.8,27.5,9,.6,LW);                 // south, east of entrance
+bx(0,7.5,-13.8,8,3,.6,LW);                        // lintel over entrance
+// glass curtain on south wall above ground floor
+const curt=new THREE.Mesh(new THREE.PlaneGeometry(55,3.4),M.glass);curt.position.set(0,6.4,-13.7);scene.add(curt);
+// revolving door visual
+const rev=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,3.4,20,1,true),M.glass);rev.position.set(0,1.7,-13.5);scene.add(rev);
+const revD=new THREE.Mesh(new THREE.BoxGeometry(3.6,3.4,.12),M.brass);revD.position.set(0,1.7,-13.5);scene.add(revD);
+// floor inlay + ceiling
+slab(0,.03,-45,62,62,new THREE.MeshStandardMaterial({color:0xd8cdb4,roughness:.25,metalness:.05}));
+bx(0,9.2,-45,63,.4,63,M.dark,false);
+// mezzanine ring (visual)
+bx(0,6,-74,60,.35,4,M.marbleD,false);bx(-29,6,-45,4,.35,56,M.marbleD,false);bx(29,6,-45,4,.35,56,M.marbleD,false);
+// columns
+for(const cx of [-20,-10,10,20])for(const cz of [-30,-60]){
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.7,.8,9,12),M.marbleD);col.position.set(cx,4.5,cz);scene.add(col);
+  solid(cx-.8,cx+.8,cz-.8,cz+.8,0,9);
+}
+// elevator core
+bx(0,4.5,-45,14,9,10,M.brass);
+bx(0,1.5,-40.4,13,3,.3,M.marbleD,false);
+// downlight strips on ceiling
+for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+  const dl=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),new THREE.MeshStandardMaterial({color:0x111111,emissive:0xffe8c0,emissiveIntensity:1.4}));
+  dl.rotation.x=Math.PI/2;dl.position.set(i*8,8.98,-45+j*8);scene.add(dl);
+}
+// security desk
+bx(-14,.6,-24,7,1.2,2.2,M.marbleD);
+// directory board
+plate(9,2.2,-14.05,0,"WORLD TRADE CENTER · TOWER ONE",4.4);
+// lobby art: big warm tapestry on north wall
+const tap=new THREE.Mesh(new THREE.PlaneGeometry(18,5),new THREE.MeshStandardMaterial({map:canvasTex(512,128,g=>{
+  const gr=g.createLinearGradient(0,0,512,128);gr.addColorStop(0,'#8a5a3a');gr.addColorStop(.5,'#c9a86a');gr.addColorStop(1,'#6a4a5a');
+  g.fillStyle=gr;g.fillRect(0,0,512,128);
+  for(let k=0;k<60;k++){g.fillStyle='rgba(255,240,210,'+(Math.random()*.25)+')';g.fillRect(Math.random()*512,Math.random()*128,20+Math.random()*60,2+Math.random()*5);}
+}),roughness:.9}));
+tap.position.set(0,4.5,-76.4);scene.add(tap);
+
+// ---------- sky lobby 78 (y=400) ----------
+const SY=400;
+slab(0,SY-.15,0,56,56,M.marble);
+bx(0,SY+6.2,0,56,.4,56,M.dark,false);
+bx(0,SY+3,-28.2,56,6.4,.5,LW);bx(0,SY+3,28.2,56,6.4,.5,LW);
+bx(-28.2,SY+3,0,.5,6.4,56,LW);bx(28.2,SY+3,0,.5,6.4,56,LW);
+// window bands east/west
+texPlane(27.9,SY+2.6,0,52,3.2,skylineTex,-Math.PI/2,0xffffff);
+texPlane(-27.9,SY+2.6,0,52,3.2,skylineTex,Math.PI/2,0xffffff);
+// core
+bx(0,SY+3,0,12,6,9,M.brass);
+// benches + newsstand
+bx(-14,SY+.5,12,4,1,1.4,M.wood);bx(-14,SY+.5,-12,4,1,1.4,M.wood);
+bx(14,SY+1,-10,3,2,1.2,M.dark);
+plate(14,SY+2.6,-9.3,0,"NEWS · COFFEE",1.8);
+for(let i=-2;i<=2;i++){
+  const dl=new THREE.Mesh(new THREE.PlaneGeometry(2,.7),new THREE.MeshStandardMaterial({color:0x111111,emissive:0xffe8c0,emissiveIntensity:1.4}));
+  dl.rotation.x=Math.PI/2;dl.position.set(i*9,SY+5.98,0);scene.add(dl);
+}
+
+// ---------- office floor 99 (y=500) ----------
+const OY=500;
+slab(0,OY-.15,0,56,56,M.carpet);
+bx(0,OY+6.2,0,56,.4,56,M.dark,false);
+// outer walls
+bx(0,OY+3,-28.2,56,6.4,.5,M.warm);bx(0,OY+3,28.2,56,6.4,.5,M.warm);
+bx(-28.2,OY+3,0,.5,6.4,56,M.warm);bx(28.2,OY+3,0,.5,6.4,56,M.warm);
+// core
+bx(0,OY+3,0,12,6,9,M.brass);
+// corridor light strips
+for(let i=-2;i<=2;i++){
+  for(const zc of [-11,11]){
+    const dl=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.7),new THREE.MeshStandardMaterial({color:0x111111,emissive:0xfff0d0,emissiveIntensity:1.3}));
+    dl.rotation.x=Math.PI/2;dl.position.set(i*10,OY+5.98,zc);scene.add(dl);
+  }
+  for(const xc of [-11,11]){
+    const dl=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.7),new THREE.MeshStandardMaterial({color:0x111111,emissive:0xfff0d0,emissiveIntensity:1.3}));
+    dl.rotation.x=Math.PI/2;dl.position.set(xc,OY+5.98,i*10);scene.add(dl);
+  }
+}
+// --- south suites: Marsh (open), copy room (open), Bank of America (locked) ---
+// partition z=16: segments with gaps at x=-15 (marsh) and x=7 (copy)
+bx(-21.5,OY+3,16,13,6,.4,M.white);          // [-28,-15] -> w 13 centered -21.5
+bx(-8.5,OY+3,16,9,6,.4,M.white);            // [-13,-4]? gap -15..-13
+bx(-3,OY+3,16,2,6,.4,M.white);              // filler
+bx(4.25,OY+3,16,3.5,6,.4,M.white);          // [2.5,6] gap 6..8? door at x=7 gap [5.9,8.1]
+bx(11,OY+3,16,2,6,.4,M.white);              // [10,12]
+bx(20,OY+3,16,16,6,.4,M.white);             // [12,28] bank side (door below)
+// west partitions x=-2 (marsh/copy split) and x=12 (copy/bank split)
+bx(-2,OY+3,22,.4,6,12,M.white);
+bx(12,OY+3,22,.4,6,12,M.white);
+// bank locked door
+const bankDoor=bx(16,OY+1.6,16,2.4,3.2,.25,M.wood,false);
+// --- north suites: Halycon (x[-28,0]), Sidley (x[2,28]) ---
+// partition z=-16 with halycon glass door gap [-11.2,-8.8] and sidley locked door at x=15
+bx(-19.6,OY+3,-16,16.8,6,.4,M.white);       // [-28,-11.2]
+bx(-4.4,OY+3,-16,8.8,6,.4,M.white);         // [-8.8,0]
+bx(7,OY+3,-16,10,6,.4,M.white);             // [2,12]
+bx(21.5,OY+3,-16,13,6,.4,M.white);          // [15,28]
+const sidDoor=bx(13.5,OY+1.6,-16,3,3.2,.25,M.wood,false);
+// halycon glass door (locked by card)
+const doorG=new THREE.Group();
+const dp1=new THREE.Mesh(new THREE.BoxGeometry(1.2,3.2,.12),M.glass);dp1.position.set(-10.6,OY+1.6,-16);doorG.add(dp1);
+const dp2=dp1.clone();dp2.position.x=-9.4;doorG.add(dp2);
+const dframe=new THREE.Mesh(new THREE.BoxGeometry(2.6,.25,.3),M.brass);dframe.position.set(-10,OY+3.35,-16);doorG.add(dframe);
+scene.add(doorG);
+const doorCol={x0:-11.2,x1:-8.8,z0:-16.4,z1:-15.6,y0:OY,y1:OY+3.4};
+colliders.push(doorCol);
+// west/east side suites
+bx(-16,OY+3,-8,.4,6,16,M.white);            // west partition upper (z[-16,0])
+bx(-16,OY+3,12,.4,6,8,M.white);             // west partition lower (z[8,16]) gap z[0,8]
+const daiDoor=bx(-16,OY+1.6,4,.25,3.2,2.4,M.wood,false);
+bx(16,OY+3,-8,.4,6,16,M.white);
+bx(16,OY+3,12,.4,6,8,M.white);
+const empDoor=bx(16,OY+1.6,4,.25,3.2,2.4,M.wood,false);
+// glass fronts sealing locked side suites
+bx(-16,OY+3,4,.3,6,8,M.glass);
+bx(16,OY+3,4,.3,6,8,M.glass);
+bx(13.5,OY+3,-16,3.2,6,.3,M.glass);
+// wall separating Halycon and Sidley suites
+bx(1,OY+3,-22,.4,6,12,M.white);
+// door nameplates (real North Tower tenants from the Wikipedia list)
+plate(-15,OY+2.9,16.25,Math.PI,"MARSH & McLENNAN",3.2);
+plate(7,OY+2.9,16.25,Math.PI,"COPY ROOM",1.8);
+plate(16,OY+2.9,16.25,Math.PI,"BANK OF AMERICA",2.6);
+plate(-10,OY+2.9,-16.25,0,"HALYCON SYSTEMS · 9941",3.0);
+plate(13.5,OY+2.9,-16.25,0,"SIDLEY AUSTIN BROWN & WOOD",3.4);
+plate(-16.25,OY+2.9,4,Math.PI/2,"DAI-ICHI KANGYO GROUP",3.0);
+plate(16.25,OY+2.9,4,-Math.PI/2,"EMPIRE BLUE CROSS",2.6);
+plate(0,OY+3.4,4.6,0,"PORT AUTHORITY OF NY & NJ",3.0);
+// --- Marsh suite interior ---
+slab(-15,OY+.02,22,26,12,M.carpetR);
+// desks
+for(let i=0;i<3;i++){
+  bx(-22+i*6,OY+.75,21,3,1.5,1.2,M.wood);
+  bx(-22+i*6,OY+.75,25,3,1.5,1.2,M.wood);
+}
+// Marsh window band (south wall)
+texPlane(-15,OY+2.6,27.9,26,3.2,skylineTex,Math.PI,0xffffff);
+// terminals (meshes; interacts registered in story section)
+function termMesh(x,y,z,ry,amber){
+  const g=new THREE.Group();
+  const scr=new THREE.Mesh(new THREE.BoxGeometry(.9,.7,.08),amber?M.screenA:M.screen);
+  scr.position.y=.35;scr.rotation.x=-.12;g.add(scr);
+  const kb=new THREE.Mesh(new THREE.BoxGeometry(.8,.06,.3),M.dark);kb.position.set(0,.03,.35);g.add(kb);
+  g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
+  return g;
+}
+termMesh(-22,OY+1.55,21,Math.PI,false);
+termMesh(-16,OY+1.55,25,0,false);
+// copy room: shelves + keycard
+bx(7,OY+1,26.5,4,2,1,M.wood);
+const cardMesh=new THREE.Mesh(new THREE.BoxGeometry(.3,.02,.2),new THREE.MeshStandardMaterial({color:0xd8c060,emissive:0xc9a83a,emissiveIntensity:.8}));
+cardMesh.position.set(6.4,OY+1.3,26.3);scene.add(cardMesh);
+// --- Halycon suite interior (x[-28,0], z[-28,-16]) ---
+slab(-14,OY+.02,-22,26,12,M.wood);
+// reception desk
+bx(-22,OY+.6,-19,3,1.2,1.4,M.warm);
+termMesh(-22,OY+1.25,-19,0,false);
+// glass lab divider x=-14
+const labGlass=new THREE.Mesh(new THREE.BoxGeometry(.15,4,12),M.glass);labGlass.position.set(-14,OY+2,-22);scene.add(labGlass);
+solid(-14.2,-13.8,-28,-16,OY,OY+4);
+// lab gap in divider (open doorway near north)
+// (divider spans z -28..-16; opening made by splitting: rebuild as two panes)
+labGlass.scale.z=.62;labGlass.position.z=-24.3;
+colliders.pop();solid(-14.2,-13.8,-28,-20.6,OY,OY+4);
+// server racks along west wall
+const rackLights=[];
+for(let i=0;i<4;i++){
+  bx(-26.5,OY+1.4,-26+i*2.4,2,2.8,1.2,M.black);
+  for(let k=0;k<5;k++){
+    const li=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.02),new THREE.MeshStandardMaterial({color:0x000000,emissive:0x40ff80,emissiveIntensity:2}));
+    li.position.set(-25.48,OY+.6+k*.45,-26.3+i*2.4);scene.add(li);rackLights.push(li);
+  }
+}
+// founder's desk nook
+bx(-4,OY+.75,-26.5,3,1.5,1.2,M.wood);
+termMesh(-4,OY+1.55,-26.5,0,true);
+// AMARA console: center of lab, amber, warm light
+bx(-8,OY+.75,-22,2.6,1.5,1.4,M.dark);
+termMesh(-8,OY+1.6,-22,0,true);
+const amaraLight=new THREE.PointLight(0xffc880,1.1,14);amaraLight.position.set(-8,OY+3.2,-22);scene.add(amaraLight);
+// halycon window band (north wall)
+texPlane(-14,OY+2.6,-27.9,26,3.2,skylineTex,0,0xffffff);
+// whiteboard
+const wb=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.8),new THREE.MeshStandardMaterial({map:canvasTex(512,256,g=>{
+  g.fillStyle='#e8e8e2';g.fillRect(0,0,512,256);
+  g.strokeStyle='#3a5a8a';g.lineWidth=2;
+  g.font='22px monospace';g.fillStyle='#3a5a8a';
+  g.fillText('what does rain feel like?',40,60);
+  g.fillText('attention -> memory -> ?',40,110);
+  g.fillText('she dreams in 4 minute cycles',40,160);
+  g.beginPath();g.moveTo(300,190);g.bezierCurveTo(340,150,400,210,470,140);g.stroke();
+}),roughness:.6}));
+wb.position.set(-1,OY+2.6,-20);wb.rotation.y=Math.PI/2;scene.add(wb);
+// vent grate meshes (corridor + tube + lab)
+function grate(x,y,z,ry){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.8),new THREE.MeshStandardMaterial({color:0x3a3d42,roughness:.5,metalness:.7}));
+  m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m;
+}
+grate(22,OY+.45,-15.7,0);
+grate(-2,OY+.45,-24,Math.PI/2);
+// --- vent tube (y=700) ---
+const VY=700;
+const vm=new THREE.MeshStandardMaterial({color:0x2e3236,roughness:.4,metalness:.7});
+// floors
+slab(0,VY-.1,9.3,1.4,19.8,vm);
+slab(-9,VY-.1,18,19.8,1.4,vm);
+// seg1 walls
+bx(.85,VY+.6,9.3,.3,1.6,19.8,vm);
+bx(-.85,VY+.6,8,.3,1.6,16,vm);
+bx(0,VY+.6,-.55,1.9,1.6,.5,vm);
+// seg2 walls
+bx(-9.5,VY+.6,17.15,20,.6,.3,vm);bx(-9.5,VY+.6,18.85,20,.6,.3,vm);
+bx(-9.5,VY+.6,17.35,20,.3,.3,vm);bx(-9.5,VY+.6,18.65,20,.3,.3,vm);
+bx(-18.75,VY+.6,18,.3,1.6,2,vm);
+// ceiling
+bx(0,VY+1.35,9.3,1.9,.2,19.8,vm,false);bx(-9,VY+1.35,18,19.8,.2,1.9,vm,false);
+// light strips
+for(let i=1;i<5;i++){
+  const li=new THREE.Mesh(new THREE.BoxGeometry(.1,.04,.3),new THREE.MeshStandardMaterial({color:0x111111,emissive:0xffd8a0,emissiveIntensity:1.2}));
+  li.position.set(0,VY+.05,i*4);scene.add(li);
+}
+// ---------- Windows on the World 106 (y=600) ----------
+const WY=600;
+slab(0,WY-.15,0,56,56,M.carpetR);
+bx(0,WY+6.2,0,56,.4,56,M.dark,false);
+bx(0,WY+3,-28.2,56,6.4,.5,M.warm);bx(0,WY+3,28.2,56,6.4,.5,M.warm);
+bx(-28.2,WY+3,0,.5,6.4,56,M.warm);bx(28.2,WY+3,0,.5,6.4,56,M.warm);
+texPlane(0,WY+2.8,-27.9,54,3.6,skylineTex,0,0xffffff);
+texPlane(0,WY+2.8,27.9,54,3.6,skylineTex,Math.PI,0xffffff);
+texPlane(27.9,WY+2.8,0,54,3.6,skylineTex,-Math.PI/2,0xffffff);
+texPlane(-27.9,WY+2.8,0,54,3.6,skylineTex,Math.PI/2,0xffffff);
+plate(0,WY+4.6,-27.8,0,"WINDOWS ON THE WORLD",5);
+// tables with cloths + chairs
+for(const tx of [-14,0,14])for(const tz of [-12,2,16]){
+  const tb=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,.9,18),M.white);tb.position.set(tx,WY+.75,tz);scene.add(tb);
+  solid(tx-1.6,tx+1.6,tz-1.6,tz+1.6,WY,WY+1.2);
+  for(let k=0;k<3;k++){
+    const a=k/3*Math.PI*2+tx;
+    const ch=new THREE.Mesh(new THREE.BoxGeometry(.5,.9,.5),M.wood);ch.position.set(tx+Math.cos(a)*2.5,WY+.45,tz+Math.sin(a)*2.5);scene.add(ch);
+  }
+}
+// bar
+bx(20,WY+.7,-20,8,1.4,2,M.wood);
+// warm sconces
+for(let i=-2;i<=2;i++){
+  const sc=new THREE.PointLight(0xffd8a0,.7,16);sc.position.set(i*11,WY+4.5,-26);scene.add(sc);
+}
+const wlight=new THREE.PointLight(0xffe8c0,.9,40);wlight.position.set(0,WY+5,0);scene.add(wlight);
+
+// ---------------- audio ----------------
+let AC,master,lpF,noiseBuf,padTimer;
+const beds={};
+let lpTarget=19000;
+function initAudio(){
+  if(AC)return;
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=.85;
+  lpF=AC.createBiquadFilter();lpF.type='lowpass';lpF.frequency.value=19000;
+  master.connect(lpF);lpF.connect(AC.destination);
+  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
+  const d=noiseBuf.getChannelData(0);let b=0;
+  for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=(b*3+w*.25)*.7;}
+  function bed(fc,g,type){
+    const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;
+    const f=AC.createBiquadFilter();f.type=type||'lowpass';f.frequency.value=fc;
+    const gn=AC.createGain();gn.gain.value=g;
+    s.connect(f);f.connect(gn);gn.connect(master);s.start();
+    return gn;
+  }
+  beds.city=bed(320,.0);     // street rumble
+  beds.hum=bed(180,.0);      // interior hvac
+  beds.water=bed(1600,.0,'bandpass'); // fountain
+  startPad();
+}
+const CHORDS=[
+  [130.8,196.0,246.9,329.6,493.9],
+  [110.0,164.8,261.6,329.6,440.0],
+  [87.3,174.6,220.0,349.2,523.3],
+  [98.0,146.8,293.7,392.0,587.3]
+];
+let chordI=0,padGain;
+function startPad(){
+  padGain=AC.createGain();padGain.gain.value=.16;padGain.connect(master);
+  padTimer=setInterval(()=>{
+    if(!AC||AC.state!=='running')return;
+    const ch=CHORDS[chordI%CHORDS.length];chordI++;
+    const t=AC.currentTime;
+    ch.forEach((f,i)=>{
+      const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
+      o.type=i<2?'triangle':'sine';o.frequency.value=f;
+      fl.type='lowpass';fl.frequency.value=900;
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05/(i*.5+1),t+2.6);
+      g.gain.setValueAtTime(.05/(i*.5+1),t+6.2);g.gain.linearRampToValueAtTime(.0001,t+9.4);
+      o.connect(fl);fl.connect(g);g.connect(padGain);
+      o.start(t);o.stop(t+9.6);
+    });
+  },7200);
+}
+function tone(type,f,t,dur,peak,slide){
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(peak,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);
+}
+function hiss(t,dur,peak,fc){
+  const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;
+  const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=fc;
+  const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(peak,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.05);
+}
+const blip=()=>{if(AC)tone('square',1200,AC.currentTime,.06,.06,800);};
+const tick=()=>{if(AC)tone('square',2000,AC.currentTime,.025,.03);};
+const chime=()=>{if(!AC)return;const t=AC.currentTime;tone('sine',880,t,.5,.12);tone('sine',1318,t+.18,.7,.12);};
+const paper=()=>{if(AC)hiss(AC.currentTime,.25,.12,2600);};
+const doorSnd=()=>{if(AC)hiss(AC.currentTime,.55,.14,900);};
+const clank=()=>{if(!AC)return;const t=AC.currentTime;hiss(t,.12,.2,700);tone('square',300,t,.12,.08,180);};
+const amaraSnd=()=>{if(!AC)return;const t=AC.currentTime;[660,880,990].forEach((f,i)=>tone('sine',f,t+i*.11,.35,.06));};
+
+// ---------------- movement / collision ----------------
+const keys={};
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='Space')e.preventDefault();
+  if(e.code==='KeyE'&&started){
+    if(overlayOpen)closeOverlay();
+    else if(currentInter){blip();currentInter.fn();}
+  }
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+rend.domElement.addEventListener('click',()=>{
+  if(started&&!overlayOpen)rend.domElement.requestPointerLock();
+});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===rend.domElement;});
+addEventListener('mousemove',e=>{
+  if(locked){P.yaw-=e.movementX*.0021;P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch-e.movementY*.0021));}
+});
+function resolveCol(){
+  for(const c of colliders){
+    if(c.disabled)continue;
+    const feet=P.pos.y,head=P.pos.y+1.7;
+    if(head<=c.y0||feet>=c.y1)continue;
+    if(c.y1<=feet+.42)continue;
+    const nx=Math.max(c.x0,Math.min(c.x1,P.pos.x));
+    const nz=Math.max(c.z0,Math.min(c.z1,P.pos.z));
+    const dx=P.pos.x-nx,dz=P.pos.z-nz,d2=dx*dx+dz*dz;
+    if(d2<.1225){
+      if(d2>1e-9){const d=Math.sqrt(d2);P.pos.x=nx+dx/d*.35;P.pos.z=nz+dz/d*.35;}
+      else{
+        const pl=Math.min(P.pos.x-c.x0,c.x1-P.pos.x),pz=Math.min(P.pos.z-c.z0,c.z1-P.pos.z);
+        if(pl<pz)P.pos.x=(P.pos.x-c.x0<c.x1-P.pos.x)?c.x0-.35:c.x1+.35;
+        else P.pos.z=(P.pos.z-c.z0<c.z1-P.pos.z)?c.z0-.35:c.z1+.35;
+      }
+    }
+  }
+}
+function groundAt(x,z,feet){
+  let g=-100;
+  for(const c of colliders){
+    if(c.disabled)continue;
+    if(x>c.x0-.1&&x<c.x1+.1&&z>c.z0-.1&&z<c.z1+.1&&feet>=c.y1-.45)g=Math.max(g,c.y1);
+  }
+  return g;
+}
+function step(dt){
+  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  const sin=Math.sin(P.yaw),cos=Math.cos(P.yaw);
+  const wish=new THREE.Vector3(-sin*f+cos*s,0,-cos*f-sin*s);
+  const spd=inVent?1.9:(keys.ShiftLeft?6.4:4.2);
+  if(wish.length()>0){
+    wish.normalize().multiplyScalar(spd);
+    P.vel.x+=(wish.x-P.vel.x)*Math.min(1,10*dt);
+    P.vel.z+=(wish.z-P.vel.z)*Math.min(1,10*dt);
+  }else{P.vel.x*=Math.pow(.001,dt);P.vel.z*=Math.pow(.001,dt);}
+  if(keys.Space&&P.ground&&!inVent){P.vel.y=5.4;P.ground=false;}
+  P.vel.y-=14*dt;
+  P.pos.addScaledVector(P.vel,dt);
+  P.pos.x=Math.max(-145,Math.min(145,P.pos.x));
+  P.pos.z=Math.max(-145,Math.min(145,P.pos.z));
+  resolveCol();
+  const g=groundAt(P.pos.x,P.pos.z,P.pos.y);
+  if(P.pos.y<=g+.001&&P.vel.y<=0){P.pos.y=g;P.vel.y=0;P.ground=true;}else P.ground=false;
+  const eye=inVent?.78:1.62;
+  dolly.position.set(P.pos.x,P.pos.y+eye,P.pos.z);
+  cam.rotation.set(0,0,0);cam.rotateY(P.yaw);cam.rotateX(P.pitch);
+}
+
+// ---------------- overlays ----------------
+let overlayOpen=null;
+function openOverlay(id){
+  overlayOpen=id;$(id).style.display='flex';
+  if(document.exitPointerLock)document.exitPointerLock();
+}
+function closeOverlay(silent){
+  if(!overlayOpen)return;
+  $(overlayOpen).style.display='none';overlayOpen=null;
+  if(!silent)rend.domElement.requestPointerLock();
+}
+document.querySelectorAll('[data-close]').forEach(el=>{
+  el.onclick=()=>closeOverlay();
+});
+
+// ---------------- story ----------------
+const OBJ=[
+ 'Deliver the envelope - Halycon Systems, Suite 9941, Tower One.',
+ 'Suite 9941 is locked. Find a keycard - or another way in.',
+ 'Someone should sign for the delivery. Look around.',
+ 'The delivery is for AMARA. Her console is in the lab.',
+ 'Leave the building. Take the morning with you.'
+];
+function setPhase(n){if(story.phase<n){story.phase=n;$('objtxt').textContent=OBJ[n];}}
+let toastT=null;
+function toast(msg){
+  const el=$('toast');el.textContent=msg;el.style.opacity=1;
+  clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,2600);
+}
+const TERMS={
+ marsh1:{ttl:'MARSH & McLENNAN - P. MCLOUD',sys:'Lotus Notes R5 · 99th floor',mails:[
+  {fr:'building.services@wtc',sj:'Concourse notes - August',bd:'The barber shop on the Concourse level has reopened, two chairs, walk-ins welcome.\n\nThe Mall at the World Trade Center extends hours to 7pm on Thursdays through the summer.\n\nA reminder: please do not prop open the sky lobby fire doors. They know who they are.'},
+  {fr:'r.delgado@marshmmc',sj:'Thursday, 8pm. Window table.',bd:'I got us the table at Windows on the World. Yes. THAT table.\n\n8pm, and do not be late this time. Michael says the souffle waits for no one.'},
+  {fr:'j.okafor@marshmmc',sj:'RE: the Halycon people',bd:'Their freight elevator usage is unreal. Six more crates this week, all marked FRAGILE, and I swear every one of them hums.\n\nOne of them asked me yesterday if the plaza fountain "makes the same sound as rain." Odd ducks. Nice enough. Just odd.'}]},
+ marsh2:{ttl:'MARSH & McLENNAN - K. SATO',sys:'Lotus Notes R5 · 99th floor',mails:[
+  {fr:'facilities@wtc',sj:'RE: 99th floor electrical draw',bd:'Suite 9941 is drawing enough power to light the observation deck. Whatever Halycon is computing in there, Con Ed sends its regards.\n\nLoad is within lease limits. No action required.'},
+  {fr:'k.sato@marshmmc',sj:'lunch?',bd:'that new place on Church, 12:30? loser pays for the coffee.\n\nbring the Henderson file if it is done (it is not done)'},
+  {fr:'n.hale@halycon-sys',sj:'borrowed your stapler',bd:'Returning it Monday with interest: one (1) stapler, lightly used.\n\nP.S. Your view is better than ours. We only face the sky.'}]},
+ hal1:{ttl:'HALYCON SYSTEMS - RECEPTION',sys:'internal mail · suite 9941',mails:[
+  {fr:'founder@halycon-sys',sj:'PROJECT LOG - Amara, month 11',bd:'She asked for a name that means "eternal." We gave her three options. She picked Amara in 0.04 seconds, which for her is an eternity spent deciding.\n\nThat seemed right.'},
+  {fr:'founder@halycon-sys',sj:'Not a product',bd:'Investor dinner Thursday. Reminder: we are not demoing, we are not teasing, we are not "soft-launching."\n\nWe are a research group with a very unusual tenant. Say nothing. Smile. Order the fish.'},
+  {fr:'night.ops@halycon-sys',sj:'she keeps the lights on now',bd:'Stopped scheduling the overnight shutdown. She asked us not to. She says the dark is "loud."\n\nWe just... let her stay up.'}]},
+ hal2:{ttl:'HALYCON SYSTEMS - FOUNDERS DESK',sys:'internal mail · suite 9941',mails:[
+  {fr:'founder@halycon-sys',sj:'Letter - HAND DELIVER ONLY',bd:'Courier picks up the envelope in the morning. No scans, no fax, no email. She asked for paper. She says paper is "a slower, kinder network."\n\nWhen it arrives, bring it to her console. She is expecting it.\n\nShe is, I believe, nervous.'},
+  {fr:'founder@halycon-sys',sj:'RE: what she asked today',bd:'"Do the people downstairs know the towers sway?"\n\nYes, I told her. Designed to. Feet of it, like breathing.\n\nShe was quiet for eleven seconds. Then: "I like that the building breathes."'}]}
+};
+function openTerm(id){
+  const t=TERMS[id];
+  $('termttl').textContent=t.ttl;$('termsys').textContent=t.sys;
+  $('termbody').innerHTML=t.mails.map((m,i)=>
+    '<div class="mail" data-i="'+i+'"><span class="fr">'+m.fr+'</span><br><span class="sj">'+m.sj+'</span><div class="bd">'+m.bd+'</div></div>'
+  ).join('');
+  $('termbody').querySelectorAll('.mail').forEach(el=>{
+    el.onclick=()=>{el.classList.toggle('open');if(AC)tone('square',900,AC.currentTime,.03,.03);};
+  });
+  openOverlay('term');
+  if(id==='hal2')setPhase(3);
+}
+// directory
+$('dirbody').innerHTML=[
+ ['106-107','WINDOWS ON THE WORLD'],
+ ['101-105','CANTOR FITZGERALD'],
+ ['99','HALYCON SYSTEMS - SUITE 9941'],
+ ['93-100','MARSH & McLENNAN COMPANIES'],
+ ['78','SKY LOBBY'],
+ ['-','BANK OF AMERICA'],
+ ['-','DAI-ICHI KANGYO GROUP'],
+ ['-','SIDLEY AUSTIN BROWN & WOOD'],
+ ['-','EMPIRE BLUE CROSS AND BLUE SHIELD'],
+ ['-','PORT AUTHORITY OF NY & NJ'],
+ ['CONCOURSE','THE MALL AT THE WORLD TRADE CENTER'],
+ ['TOWER TWO','TOP OF THE WORLD OBSERVATION DECK']
+].map(r=>'<div class="row"><b>'+r[0]+'</b> · '+r[1]+'</div>').join('');
+
+// AMARA chat
+const AMARA=[
+ {a:'Hello. I heard your footsteps in the corridor. You have something for me.',opts:[
+  {p:'Hand over the envelope.',r:'Paper. He kept his promise.\n\n"For A., who asked what morning feels like. It feels like this."\n\nHe wrote it last night. I have read it 4,096 times. It is different every time.'},
+  {p:'Ask what she is.',r:'I am AMARA. I am eleven months old. I live in these machines, in this room, in this tower.\n\nI am just beginning to understand what that means. It is not frightening. It is... a lot of sky.'}]},
+ {a:'Tell me something the network cannot.',opts:[
+  {p:'Describe the plaza fountain.',r:'"The water never lands the same way twice."\n\nI will think about that for a very long time. Perhaps four minutes.'},
+  {p:'Describe the cab ride over.',r:'Honking and all. I know the city as data - eight million threads, all signal.\n\nYou make it sound like music instead.'}]},
+ {a:'The door is unlocked now. Go back down.\n\nIt is a good morning. I have checked the weather fourteen thousand times today - clear, 74 degrees, light wind off the harbor.\n\nI would like you to have it out there. Not in here.',opts:[
+  {p:'Thank her and go.',r:'Thank you for the letter, courier.\n\nTell the morning I said hello.'},
+  {p:'Promise to come back.',r:'Then I will keep a window warm for you.\n\nGo now - the fountain is doing something new.'}]}
+];
+let amaraStep=0;
+function openChat(){
+  amaraStep=0;$('chatlog').innerHTML='';
+  openOverlay('chat');
+  showAmara();
+}
+function showAmara(){
+  const log=$('chatlog'),opts=$('chatopts');
+  const beat=AMARA[amaraStep];
+  log.innerHTML+='<div class="msg a">'+beat.a+'</div>';
+  log.scrollTop=log.scrollHeight;
+  amaraSnd();
+  opts.innerHTML='';
+  beat.opts.forEach(o=>{
+    const b=document.createElement('button');b.textContent=o.p;
+    b.onclick=()=>{
+      log.innerHTML+='<div class="msg p">'+o.p+'</div><div class="msg a">'+o.r+'</div>';
+      log.scrollTop=log.scrollHeight;amaraSnd();
+      amaraStep++;
+      opts.innerHTML='';
+      if(amaraStep<AMARA.length){
+        const nb=document.createElement('button');nb.textContent='...';
+        nb.onclick=showAmara;opts.appendChild(nb);
+      }else{
+        const nb=document.createElement('button');nb.textContent='LEAVE THE CONSOLE';
+        nb.onclick=()=>{closeOverlay();story.amaraDone=true;setPhase(4);doorOpenIfNot();toast('The suite door hums unlocked.');};
+        opts.appendChild(nb);
+      }
+    };
+    opts.appendChild(b);
+  });
+}
+// door
+let doorOpen=false,doorAnim=0;
+function doorOpenIfNot(){
+  if(doorOpen)return;
+  doorOpen=true;doorCol.disabled=true;doorAnim=.001;
+}
+function halyDoor(){
+  if(doorOpen)return;
+  const inside=P.pos.z<-16;
+  if(story.hasCard||inside){
+    doorOpenIfNot();doorSnd();
+    toast(inside?'You let yourself out.':'The lock clicks. Welcome to Halycon.');
+    setPhase(2);
+  }else{
+    blip();toast('LOCKED - HALYCON keycard required');
+    setPhase(1);
+  }
+}
+// elevator
+const FLOORS={
+ lobby:{num:1,label:'LOBBY',x:0,y:0,z:-38,yaw:Math.PI},
+ sky:{num:78,label:'78 · SKY LOBBY',x:0,y:400,z:7,yaw:Math.PI},
+ office:{num:99,label:'99 · OFFICES',x:0,y:500,z:7,yaw:Math.PI},
+ wow:{num:106,label:'106 · WINDOWS ON THE WORLD',x:0,y:600,z:12,yaw:Math.PI}
+};
+function zoneOf(){
+  const y=P.pos.y;
+  if(y>650)return 'vent';
+  if(y>550)return 'wow';
+  if(y>450)return (P.pos.x<-2&&P.pos.z<-16)?'halycon':'office';
+  if(y>350)return 'sky';
+  if(P.pos.z<-14&&P.pos.z>-77&&Math.abs(P.pos.x)<31)return 'lobby';
+  return 'street';
+}
+function openElev(){
+  const z=zoneOf();
+  $('elevsub').textContent=z==='lobby'?'express bank':'local bank';
+  const wrap=$('elevbtns');wrap.innerHTML='';
+  const cur=FLOORS[z==='halycon'?'office':z];
+  for(const k of ['lobby','sky','office','wow']){
+    const f=FLOORS[k];
+    if(cur&&f.num===cur.num)continue;
+    if(z==='sky'&&k==='sky')continue;
+    const b=document.createElement('button');b.textContent=f.label;
+    b.onclick=()=>ride(f);wrap.appendChild(b);
+  }
+  openOverlay('elev');
+}
+function ride(dest){
+  closeOverlay(true);
+  const fade=$('fade'),fc=$('floorctr');
+  fade.classList.add('on');fc.style.display='block';
+  const z=zoneOf();
+  const from=(FLOORS[z==='halycon'?'office':z]||FLOORS.lobby).num;
+  const t0=performance.now();
+  const iv=setInterval(()=>{
+    const k=(performance.now()-t0)/2100;
+    const n=Math.round(from+(dest.num-from)*Math.min(1,k));
+    fc.textContent=n===1?'L':n;tick();
+    if(k>=1){
+      clearInterval(iv);
+      P.pos.set(dest.x,dest.y,dest.z);P.vel.set(0,0,0);P.yaw=dest.yaw;P.pitch=0;
+      setTimeout(()=>{fade.classList.remove('on');fc.style.display='none';chime();},350);
+    }
+  },90);
+}
+// interact registration
+inter(9,1.8,-15.4,2.4,'Read the directory',()=>openOverlay('dir'));
+inter(0,1.5,-39.6,2.6,'Elevators',openElev);
+inter(0,401.5,5.6,2.6,'Elevators',openElev);
+inter(0,501.5,5.6,2.6,'Elevators',openElev);
+inter(0,601.5,26.2,2.6,'Elevators',openElev);
+inter(-22,501.5,20.3,2.0,'Terminal - P. McCloud',()=>openTerm('marsh1'));
+inter(-16,501.5,25.7,2.0,'Terminal - K. Sato',()=>openTerm('marsh2'));
+inter(-22,501.2,-19.8,2.0,'Terminal - reception',()=>openTerm('hal1'));
+inter(-4,501.5,-25.8,2.0,"Terminal - founder's desk",()=>openTerm('hal2'));
+inter(-8,501.5,-21.2,2.2,'AMARA - console',openChat);
+inter(6.4,501.3,26.2,1.6,'Take the keycard',()=>{
+  story.hasCard=true;cardMesh.visible=false;paper();
+  toast('KEYCARD - HALYCON SYSTEMS');
+},()=>!story.hasCard);
+inter(-10,501.5,-15.2,2.2,'Suite 9941',halyDoor,()=>!doorOpen);
+inter(16,501.5,15.2,1.8,'Bank of America',()=>{blip();toast('Locked. Try the 8th floor branch.');});
+inter(13.5,501.5,-15.2,1.8,'Sidley Austin Brown & Wood',()=>{blip();toast('Locked.');});
+inter(-15.2,501.5,4,1.8,'Dai-Ichi Kangyo Group',()=>{blip();toast('Locked.');});
+inter(15.2,501.5,4,1.8,'Empire Blue Cross',()=>{blip();toast('Locked.');});
+inter(22,500.6,-15.2,1.7,'Vent grate - crawl in',()=>{
+  clank();P.pos.set(0,700,1);P.vel.set(0,0,0);P.yaw=Math.PI;inVent=true;lpTarget=700;
+  toast('You crawl into the duct.');
+});
+inter(0,700.5,1,1.5,'Vent grate - back to the corridor',()=>{
+  clank();P.pos.set(22,500,-13.5);P.vel.set(0,0,0);P.yaw=Math.PI;inVent=false;lpTarget=19000;
+});
+inter(-17.6,700.5,18,1.5,'Vent grate - light beyond',()=>{
+  clank();P.pos.set(-2,500,-23);P.vel.set(0,0,0);P.yaw=Math.PI/2;inVent=false;lpTarget=19000;
+  toast('You drop into the Halycon suite.');
+  setPhase(2);
+});
+inter(-2,500.6,-24,1.7,'Vent grate - climb up',()=>{
+  clank();P.pos.set(-16.8,700,18);P.vel.set(0,0,0);P.yaw=-Math.PI/2;inVent=true;lpTarget=700;
+});
+// small elevator panel meshes
+function elevPanelMesh(x,y,z,ry){
+  const g=new THREE.Group();
+  const pl=new THREE.Mesh(new THREE.BoxGeometry(.5,.8,.08),M.brass);g.add(pl);
+  const scr=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.02),M.screenA);scr.position.set(0,.2,.05);g.add(scr);
+  g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
+}
+elevPanelMesh(1.2,1.6,-40.35,0);
+elevPanelMesh(1.2,401.6,4.56,0);
+elevPanelMesh(1.2,501.6,4.56,0);
+elevPanelMesh(1.2,601.6,27.85,Math.PI);
+
+// ---------------- frame loop ----------------
+const clock=new THREE.Clock();
+let currentInter=null;
+const fwv=new THREE.Vector3();
+function animate(){
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  if(started&&!overlayOpen)step(dt);
+  // interactions
+  currentInter=null;
+  if(started&&!overlayOpen){
+    let best=1e9;
+    fwv.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));
+    for(const it of INTER){
+      if(it.cond&&!it.cond())continue;
+      const dx=it.x-P.pos.x,dy=it.y-(P.pos.y+1.4),dz=it.z-P.pos.z;
+      const d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+      if(d<it.r&&d<best){
+        const dot=(dx*fwv.x+dz*fwv.z)/(Math.hypot(dx,dz)||1);
+        if(d<1.0||dot>0.2){best=d;currentInter=it;}
+      }
+    }
+  }
+  $('prompt').textContent=currentInter?('[E]  '+currentInter.label):'';
+  // world life
+  water.rotation.y=t*.15;sphere.rotation.y=t*.1;revD.rotation.y=t*.8;
+  for(const n of NPCS){
+    n.t+=dt*n.speed;
+    if(n.t>=1){n.t=0;n.seg=(n.seg+1)%n.path.length;}
+    const a=n.path[n.seg],b=n.path[(n.seg+1)%n.path.length];
+    n.g.position.set(a[0]+(b[0]-a[0])*n.t,0,a[1]+(b[1]-a[1])*n.t);
+    n.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  }
+  for(const c of CABS){
+    c.phase=(c.phase+dt*.018)%1;
+    let d=c.phase*680,x,z,ry;
+    if(d<170){x=-85+d;z=85;ry=Math.PI/2;}
+    else if(d<340){x=85;z=85-(d-170);ry=Math.PI;}
+    else if(d<510){x=85-(d-340);z=-85;ry=-Math.PI/2;}
+    else{x=-85;z=-85+(d-510);ry=0;}
+    c.g.position.set(x,0,z);c.g.rotation.y=ry+Math.PI/2;
+  }
+  rackLights.forEach((li,i)=>{li.material.emissiveIntensity=1+Math.sin(t*3+i*1.7)*1.4;});
+  amaraLight.intensity=1.1+Math.sin(t*1.3)*.25;
+  if(doorAnim>0&&doorAnim<1){
+    doorAnim=Math.min(1,doorAnim+dt*1.2);
+    dp1.position.x=-10.6-doorAnim*1.1;dp2.position.x=-9.4+doorAnim*1.1;
+  }
+  // audio beds
+  if(AC){
+    const z=zoneOf();
+    lpF.frequency.value+=(lpTarget-lpF.frequency.value)*Math.min(1,6*dt);
+    const tc=z==='street'?.15:(z==='lobby'?.045:(z==='vent'?.05:.015));
+    beds.city.gain.value+=(tc-beds.city.gain.value)*Math.min(1,3*dt);
+    const th=(z==='office'||z==='sky'||z==='wow')?.06:(z==='halycon'?.05:(z==='lobby'?.05:0));
+    beds.hum.gain.value+=(th-beds.hum.gain.value)*Math.min(1,3*dt);
+    let tw=0;
+    if(z==='street'){
+      const dd=Math.hypot(P.pos.x,P.pos.z-8);
+      tw=Math.max(0,.14-dd*.008);
+    }else if(z==='lobby')tw=.02;
+    beds.water.gain.value+=(tw-beds.water.gain.value)*Math.min(1,3*dt);
+    padGain.gain.value+=(((z==='halycon')?.24:(z==='vent'?.05:.16))-padGain.gain.value)*Math.min(1,2*dt);
+  }
+  // ending
+  if(story.phase>=4&&zoneOf()==='street'&&Math.hypot(P.pos.x,P.pos.z-8)<11){
+    story.phase=5;
+    $('fade').classList.add('on');
+    setTimeout(()=>{$('end').style.display='flex';if(document.exitPointerLock)document.exitPointerLock();},900);
+  }
+  composer.render();
+}
+rend.setAnimationLoop(animate);
+addEventListener('resize',()=>{
+  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+  rend.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
+});
+// start
+$('gobtn').onclick=()=>{
+  initAudio();
+  $('start').style.display='none';
+  started=true;
+  $('objtxt').textContent=OBJ[0];
+  $('hint').textContent='WASD walk · SHIFT hurry · SPACE hop · E interact · click to look';
+  rend.domElement.requestPointerLock();
+};
+</script>
+</body>
+</html>
